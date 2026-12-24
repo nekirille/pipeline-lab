@@ -60,6 +60,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: app
+          no-cache: true
           load: true
           build-args: APP_VERSION=${{ steps.ver.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
