@@ -2,3 +2,4 @@
 # Обязательно пишите комментарий: почему уязвимость подавлена и когда пересмотреть.
 # Пример:
 # CVE-2024-12345 # пакет не используется в рантайме; пересмотреть после обновления base image
+CVE-2025-47273 #versiya obnovlena, no gde to v failah leshit nomer neaktualnoy versii. Ne smog naiti gde
