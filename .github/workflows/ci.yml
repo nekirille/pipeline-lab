@@ -86,3 +86,42 @@ jobs:
         run: |
           echo "${{ steps.meta.outputs.tags }}" | xargs -n 1 docker push
 
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull pushed image
+        run: docker pull $IMAGE:sha-${GITHUB_SHA::7}
+
+      - name: Run container
+        run: docker run -d --name app -p 8000:8000 $IMAGE:sha-${GITHUB_SHA::7}
+
+      - name: Wait for /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health; then
+              echo "Health OK on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i failed, waiting..."
+            sleep 1
+          done
+          echo "::error::Container did not become healthy in 30 seconds"
+          docker logs app
+          exit 1
+
+      - name: Check app version in /
+        run: |
+          RESPONSE=$(curl -sf http://localhost:8000/)
+          echo "Response: $RESPONSE"
+          echo "$RESPONSE" | grep -F "${GITHUB_SHA:0:7}" || {
+            echo "::error::Version ${GITHUB_SHA:0:7} not found in / response"
+            exit 1
+          }
